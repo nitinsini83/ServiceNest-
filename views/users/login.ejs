@@ -1,0 +1,35 @@
+<% layout("/layouts/boilerplate") %>
+
+<section class="auth-page">
+  <div class="auth-card">
+    <a href="/services" class="auth-brand" aria-label="ServiceNest home">
+      <span class="brand-icon" aria-hidden="true">S</span>
+      <span>Service<span>Nest</span></span>
+    </a>
+    <span class="section-eyebrow">WELCOME BACK</span>
+    <h1>Good to see you again.</h1>
+    <p class="auth-subtitle">Log in to manage your services and connect with your community.</p>
+
+    <form action="/login" method="POST" class="auth-form">
+      <div class="auth-field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Enter your username"
+          autocomplete="username" required>
+      </div>
+
+      <div class="auth-field">
+        <label for="password">Password</label>
+        <div class="password-control">
+          <input type="password" id="password" name="password" placeholder="Enter your password"
+            autocomplete="current-password" required data-password-input>
+          <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"
+            aria-pressed="false">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="auth-submit">Log in <span aria-hidden="true">→</span></button>
+    </form>
+
+    <p class="auth-footer">New to ServiceNest? <a href="/signup">Create an account</a></p>
+  </div>
+</section>

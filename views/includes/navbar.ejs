@@ -1,0 +1,37 @@
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/services" class="navbar-brand" aria-label="ServiceNest home">
+      <span class="brand-icon" aria-hidden="true">S</span>
+      <span class="brand-name">Service<span>Nest</span></span>
+    </a>
+
+    <button class="nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false">
+      <span class="sr-only">Toggle navigation</span>
+      <span class="nav-toggle-line"></span>
+      <span class="nav-toggle-line"></span>
+      <span class="nav-toggle-line"></span>
+    </button>
+
+    <div class="nav-content" id="site-navigation">
+      <div class="navbar-links">
+        <a href="/services" class="nav-link">Explore Services</a>
+        <% if (currentUser) { %>
+          <a href="/services/my-services" class="nav-link">My Services</a>
+        <% } %>
+      </div>
+
+      <div class="navbar-actions">
+        <a href="/services/new" class="nav-provider-btn">Become a Provider <span aria-hidden="true">↗</span></a>
+        <% if (currentUser) { %>
+          <span class="nav-user">Hi, <%= currentUser.username %></span>
+          <form action="/logout" method="POST" class="nav-auth-form">
+            <button type="submit" class="nav-login-btn">Logout</button>
+          </form>
+        <% } else { %>
+          <a href="/login" class="nav-login-btn">Login</a>
+          <a href="/signup" class="nav-signup-btn">Sign Up</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</nav>

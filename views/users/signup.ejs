@@ -1,0 +1,52 @@
+<% layout("/layouts/boilerplate") %>
+
+<section class="auth-page">
+  <div class="auth-card">
+    <a href="/services" class="auth-brand" aria-label="ServiceNest home">
+      <span class="brand-icon" aria-hidden="true">S</span>
+      <span>Service<span>Nest</span></span>
+    </a>
+    <span class="section-eyebrow">JOIN SERVICENEST</span>
+    <h1>Make life a little easier.</h1>
+    <p class="auth-subtitle">Create an account to find trusted professionals or share your own services.</p>
+
+    <form action="/signup" method="POST" class="auth-form" data-signup-form>
+      <div class="auth-field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Choose a username"
+          autocomplete="username" required>
+      </div>
+
+      <div class="auth-field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com"
+          autocomplete="email" required>
+      </div>
+
+      <div class="auth-field">
+        <label for="password">Password</label>
+        <div class="password-control">
+          <input type="password" id="password" name="password" placeholder="Create a password"
+            autocomplete="new-password" required data-password-input>
+          <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"
+            aria-pressed="false">Show</button>
+        </div>
+      </div>
+
+      <div class="auth-field">
+        <label for="confirm-password">Confirm password</label>
+        <div class="password-control">
+          <input type="password" id="confirm-password" name="confirmPassword" placeholder="Enter your password again"
+            autocomplete="new-password" required data-password-confirm>
+          <button type="button" class="password-toggle" data-password-toggle aria-label="Show password"
+            aria-pressed="false">Show</button>
+        </div>
+        <small class="validation-message" data-confirm-error hidden>Passwords must match.</small>
+      </div>
+
+      <button type="submit" class="auth-submit">Create account <span aria-hidden="true">→</span></button>
+    </form>
+
+    <p class="auth-footer">Already have an account? <a href="/login">Log in</a></p>
+  </div>
+</section>

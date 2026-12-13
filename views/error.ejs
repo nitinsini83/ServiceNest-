@@ -1,0 +1,30 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<div class="error-page">
+  <div class="error-card">
+    <div class="error-icon">!</div>
+
+    <span class="hero-tag">SERVICENEST · NOTICE</span>
+
+    <h1>Oops! Something went <span>wrong.</span></h1>
+
+    <p class="error-message">
+      <%= message || "We couldn't complete your request. Please try again." %>
+    </p>
+
+    <div class="error-code">
+      ERROR CODE <strong><%= statusCode || 500 %></strong>
+    </div>
+
+    <div class="error-actions">
+      <a href="/services" class="primary-btn">Explore Services ↗</a>
+      <button type="button" class="secondary-btn"
+        onclick="history.back()">Go Back</button>
+    </div>
+
+    <p class="error-footer">
+      Need help? We're here to make things easier.
+    </p>
+  </div>
+</div>

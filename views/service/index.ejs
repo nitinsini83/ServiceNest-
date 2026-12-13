@@ -1,0 +1,203 @@
+<% layout("/layouts/boilerplate") %>
+
+<%
+  const categories = [...new Set(allServices.map((service) => (service.category || "").trim()).filter(Boolean))];
+  const featuredService = allServices.find((service) => service.images && service.images[0] && service.images[0].url);
+  const categoryIcon = (category) => {
+    const value = String(category || "").toLowerCase();
+    if (value.includes("electric")) return "⚡";
+    if (value.includes("carpent")) return "⌂";
+    if (value.includes("paint")) return "◫";
+    if (value.includes("plumb")) return "⌁";
+    if (value.includes("clean")) return "✦";
+    if (value.includes("ac")) return "❄";
+    if (value.includes("appliance")) return "⚙";
+    if (value.includes("pest")) return "⌁";
+    if (value.includes("garden")) return "♧";
+    if (value.includes("tutor")) return "A";
+    if (value.includes("laundry")) return "◇";
+    return "⌂";
+  };
+%>
+
+<div class="index-page">
+  <section class="index-hero">
+    <div class="hero-content">
+      <span class="hero-tag">LOCAL HELP, MADE SIMPLE</span>
+      <h1>Find the right help for <em>your home.</em></h1>
+      <p>Connect with skilled local professionals for the jobs that keep life running smoothly.</p>
+
+      <form class="hero-search" action="/services" method="GET" role="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" name="search" placeholder="Try plumbing, cleaning or a city"
+          value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
+          aria-label="Search services or city">
+        <button type="submit">Find a pro <span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="hero-trust">
+        <span><span class="trust-dot"></span> Local professionals</span>
+        <span><span class="trust-dot"></span> Clear service details</span>
+      </div>
+      <a href="/services/new" class="hero-register">Offer a service? <strong>Join ServiceNest ↗</strong></a>
+    </div>
+
+    <div class="hero-visual">
+      <% if (featuredService) { %>
+        <img class="hero-photo" src="<%= featuredService.images[0].url %>"
+          alt="<%= featuredService.title %>" fetchpriority="high">
+      <% } else { %>
+        <div class="hero-placeholder" aria-hidden="true">
+          <span class="hero-placeholder-home">⌂</span>
+          <span class="hero-placeholder-label">HELP FOR EVERYDAY LIVING</span>
+        </div>
+      <% } %>
+      <div class="hero-photo-shade" aria-hidden="true"></div>
+      <div class="floating-note floating-note-bottom">
+        <span class="note-icon" aria-hidden="true">✓</span>
+        <span><strong>Good help, close to home</strong><small>Explore trusted local services</small></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="services-section" id="explore-services">
+    <div class="section-heading">
+      <div>
+        <span class="section-eyebrow">THE RIGHT HELP, RIGHT HERE</span>
+        <h2>Explore services<span class="heading-period">.</span></h2>
+        <p>Browse local professionals and find a service that suits your needs.</p>
+      </div>
+      <span class="service-count"><span id="visible-count"><%= allServices.length %></span>
+        <%= allServices.length === 1 ? "service" : "services" %></span>
+    </div>
+
+    <% if (categories.length > 1) { %>
+      <div class="category-chips" aria-label="Filter services by category">
+        <button type="button" class="chip active" data-filter="all" aria-pressed="true">All services</button>
+        <% categories.forEach((category) => { %>
+          <button type="button" class="chip" data-filter="<%= category.toLowerCase() %>" aria-pressed="false">
+            <%= category %>
+          </button>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <% if (allServices.length) { %>
+      <div class="service-grid">
+        <% allServices.forEach((service) => { %>
+          <article class="service-card" data-category="<%= String(service.category || '').trim().toLowerCase() %>">
+            <a class="service-media" href="/services/<%= service._id %>" aria-label="View <%= service.title %> details">
+              <% if (service.images && service.images.length > 0 && service.images[0].url) { %>
+                <img class="service-image" src="<%= service.images[0].url %>" alt="<%= service.title %>" loading="lazy">
+              <% } else { %>
+                <div class="service-placeholder" role="img" aria-label="<%= service.category %> service">
+                  <span aria-hidden="true"><%= categoryIcon(service.category) %></span>
+                  <small><%= service.category %></small>
+                </div>
+              <% } %>
+              <span class="media-badge"><%= service.category %></span>
+              <span class="service-image-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <div class="service-card-content">
+              <div class="service-card-top">
+                <span class="service-location"><span aria-hidden="true">⌖</span> <%= service.city || "Local service" %></span>
+                <% if (service.rating) { %>
+                  <span class="service-rating"><span aria-hidden="true">★</span> <%= Number(service.rating).toFixed(1) %></span>
+                <% } %>
+              </div>
+              <h3><a href="/services/<%= service._id %>"><%= service.title %></a></h3>
+              <p class="provider-name">Provided by <strong><%= service.name %></strong></p>
+              <div class="service-card-bottom">
+                <div>
+                  <span class="price-label">Starting from</span>
+                  <p class="service-price">₹<%= Number(service.price).toLocaleString("en-IN") %></p>
+                </div>
+                <a href="/services/<%= service._id %>" class="details-btn">View details <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="empty-state">
+        <span class="empty-state-icon" aria-hidden="true">⌂</span>
+        <h3><%= searchQuery ? "No services matched your search" : "Your next great service starts here" %></h3>
+        <p><%= searchQuery ? "Try another service or city, or browse all available services." : "Be the first to share a local service with your community." %></p>
+        <% if (searchQuery) { %>
+          <a href="/services" class="secondary-btn">Browse all services</a>
+        <% } else { %>
+          <a href="/services/new" class="primary-btn">List your service <span aria-hidden="true">↗</span></a>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="how-section">
+    <div class="how-intro">
+      <span class="section-eyebrow">SIMPLE BY DESIGN</span>
+      <h2>Getting things done<br><em>should feel easy.</em></h2>
+      <p>From finding the right person to getting the job done, start with three simple steps.</p>
+    </div>
+    <div class="how-steps">
+      <article class="how-step">
+        <span class="step-number">01</span>
+        <span class="step-icon" aria-hidden="true">⌕</span>
+        <h3>Find your service</h3>
+        <p>Search local professionals by the work you need or the place you live.</p>
+      </article>
+      <article class="how-step">
+        <span class="step-number">02</span>
+        <span class="step-icon" aria-hidden="true">↗</span>
+        <h3>Compare the details</h3>
+        <p>Review pricing, experience, availability and customer feedback.</p>
+      </article>
+      <article class="how-step">
+        <span class="step-number">03</span>
+        <span class="step-icon" aria-hidden="true">✓</span>
+        <h3>Connect with a pro</h3>
+        <p>Reach out directly and get back to what matters at home.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="provider-banner">
+    <div class="provider-banner-copy">
+      <span class="section-eyebrow">GROW WITH SERVICENEST</span>
+      <h2>Good at what you do?<br><em>Let your neighborhood know.</em></h2>
+      <p>Create a service listing and help more people discover your work.</p>
+      <a href="/services/new" class="provider-banner-btn">Become a provider <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="provider-banner-art" aria-hidden="true">
+      <span class="provider-art-mark">S</span>
+    </div>
+  </section>
+</div>
+
+<script>
+  (() => {
+    const chips = document.querySelectorAll(".chip");
+    const cards = document.querySelectorAll(".service-card");
+    const counter = document.getElementById("visible-count");
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chips.forEach((item) => {
+          item.classList.remove("active");
+          item.setAttribute("aria-pressed", "false");
+        });
+        chip.classList.add("active");
+        chip.setAttribute("aria-pressed", "true");
+
+        const filter = chip.dataset.filter;
+        let visibleCount = 0;
+        cards.forEach((card) => {
+          const matches = filter === "all" || card.dataset.category === filter;
+          card.hidden = !matches;
+          if (matches) visibleCount++;
+        });
+        if (counter) counter.textContent = visibleCount;
+      });
+    });
+  })();
+</script>

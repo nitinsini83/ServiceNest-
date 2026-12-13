@@ -1,0 +1,334 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<div class="form-page">
+
+  <a href="/services/<%= service._id %>" class="back-link">
+    ← Back to service details
+  </a>
+
+  <!-- PAGE HEADER -->
+  <div class="form-header">
+    <span class="hero-tag">MANAGE YOUR LISTING</span>
+
+    <h1>
+      Refine Your <span>Service.</span>
+    </h1>
+
+    <p>
+      Update your business information, pricing and contact details
+      to keep your listing accurate.
+    </p>
+  </div>
+
+  <!-- EDIT FORM -->
+  <form
+    action="/services/<%= service._id %>?_method=PUT"
+    method="POST"
+    enctype="multipart/form-data"
+    class="service-form needs-validation"
+    novalidate
+  >
+
+    <!-- SECTION 1 -->
+    <div class="form-section-title">
+      <span class="form-step">01</span>
+
+      <div>
+        <h2>Business Information</h2>
+        <p>Update your provider and service details.</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+
+      <!-- Provider Name -->
+      <div class="form-group">
+        <label for="name">Provider Name *</label>
+
+        <input
+          id="name"
+          type="text"
+          name="service[name]"
+          value="<%= service.name %>"
+          placeholder="Your full name"
+          required
+          minlength="2"
+          maxlength="50"
+          autocomplete="name"
+        >
+
+        <small class="validation-message">
+          Enter a name between 2 and 50 characters.
+        </small>
+      </div>
+
+      <!-- Category -->
+      <div class="form-group">
+        <label for="category">Service Category *</label>
+
+        <select id="category" name="service[category]" required>
+          <option value="">Choose a category</option>
+
+          <% [
+            "Plumber",
+            "Electrician",
+            "Carpenter",
+            "Painter",
+            "AC Repair",
+            "House Cleaning",
+            "Appliance Repair",
+            "Pest Control",
+            "Gardener",
+            "Home Tutor",
+            "Laundry",
+            "Other"
+          ].forEach(category => { %>
+
+            <option
+              value="<%= category %>"
+              <%= service.category === category ? "selected" : "" %>
+            >
+              <%= category %>
+            </option>
+
+          <% }) %>
+        </select>
+
+        <small class="validation-message">
+          Please select a service category.
+        </small>
+      </div>
+
+      <!-- Service Title -->
+      <div class="form-group full-width">
+        <label for="title">Service Title *</label>
+
+        <input
+          id="title"
+          type="text"
+          name="service[title]"
+          value="<%= service.title %>"
+          placeholder="e.g. Professional Home Plumbing"
+          required
+          minlength="5"
+          maxlength="100"
+        >
+
+        <small class="validation-message">
+          Enter a title between 5 and 100 characters.
+        </small>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group full-width">
+        <label for="description">Description</label>
+
+        <textarea
+          id="description"
+          name="service[description]"
+          rows="4"
+          maxlength="1000"
+          placeholder="Describe your services..."
+        ><%= service.description || "" %></textarea>
+
+        <small class="validation-message">
+          Description must not exceed 1000 characters.
+        </small>
+      </div>
+
+    </div>
+
+    <!-- SECTION 2 -->
+    <div class="form-section-title second-section">
+      <span class="form-step">02</span>
+
+      <div>
+        <h2>Pricing & Contact</h2>
+        <p>Keep your pricing and contact information current.</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+
+      <!-- Price -->
+      <div class="form-group">
+        <label for="price">Starting Price (₹) *</label>
+
+        <input
+          id="price"
+          type="number"
+          name="service[price]"
+          value="<%= service.price %>"
+          min="1"
+          max="1000000"
+          step="1"
+          placeholder="e.g. 499"
+          required
+        >
+
+        <small class="validation-message">
+          Enter a price between ₹1 and ₹10,00,000.
+        </small>
+      </div>
+
+      <!-- City -->
+      <div class="form-group">
+        <label for="city">City</label>
+
+        <input
+          id="city"
+          type="text"
+          name="service[city]"
+          value="<%= service.city || '' %>"
+          placeholder="Your city"
+          maxlength="100"
+          autocomplete="address-level2"
+        >
+      </div>
+
+      <!-- Phone -->
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+
+        <input
+          id="phone"
+          type="tel"
+          name="service[phone]"
+          value="<%= service.phone || '' %>"
+          placeholder="10-digit mobile number"
+          pattern="[0-9]{10}"
+          maxlength="10"
+          inputmode="numeric"
+          title="Enter a 10-digit phone number"
+          autocomplete="tel-national"
+        >
+
+        <small class="validation-message">
+          Enter exactly 10 digits, or leave this field blank.
+        </small>
+      </div>
+
+      <!-- Experience -->
+      <div class="form-group">
+        <label for="experience">Experience (years)</label>
+
+        <input
+          id="experience"
+          type="number"
+          name="service[experience]"
+          value="<%= service.experience ?? '' %>"
+          min="0"
+          max="100"
+          step="1"
+          placeholder="e.g. 3"
+        >
+
+        <small class="validation-message">
+          Experience must be between 0 and 100 years.
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="available">Service availability</label>
+        <select id="available" name="service[available]">
+          <option value="true" <%= service.available ? "selected" : "" %>>Available</option>
+          <option value="false" <%= !service.available ? "selected" : "" %>>Currently unavailable</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- SECTION 3: SERVICE IMAGES -->
+    <div class="form-section-title second-section">
+      <span class="form-step">03</span>
+
+      <div>
+        <h2>Manage Service Photos</h2>
+        <p>Show customers examples of your work.</p>
+      </div>
+    </div>
+
+    <!-- EXISTING IMAGES -->
+    <% if (service.images && service.images.length > 0) { %>
+
+      <div class="form-group full-width">
+        <label>Current Service Images</label>
+
+        <div class="image-preview-grid">
+
+          <% service.images.forEach(image => { %>
+
+            <div class="image-preview-item">
+              <img
+                src="<%= image.url %>"
+                alt="Service image"
+                loading="lazy"
+              >
+            </div>
+
+          <% }) %>
+
+        </div>
+
+        <small>
+          Saved images remain on your listing. Uploading new images adds to them.
+        </small>
+      </div>
+
+    <% } else { %>
+
+      <p class="form-note">No service images uploaded yet.</p>
+
+    <% } %>
+
+    <!-- NEW IMAGES -->
+    <div class="form-group full-width">
+
+      <label for="images">Add New Service Images</label>
+
+      <input
+        id="images"
+        type="file"
+        name="images"
+        accept="image/png,image/jpeg,image/webp"
+        multiple
+        data-image-input
+        data-max-files="<%= Math.max(0, 5 - (service.images ? service.images.length : 0)) %>"
+        data-max-size="10485760"
+      >
+
+      <small>
+        Add up to
+        <%= Math.max(0, 5 - (service.images ? service.images.length : 0)) %>
+        more images, maximum 10 MB each.
+        Supported formats: JPG, JPEG, PNG and WEBP.
+      </small>
+      <p class="upload-error" data-upload-error role="alert" hidden></p>
+      <div class="image-preview-grid" data-image-preview aria-live="polite"></div>
+
+    </div>
+
+    <!-- FORM ACTIONS -->
+    <div class="form-actions">
+
+      <a
+        href="/services/<%= service._id %>"
+        class="secondary-btn"
+      >
+        Cancel
+      </a>
+
+      <button type="submit" class="primary-btn">
+        Save Changes ↗
+      </button>
+
+    </div>
+
+    <p class="form-disclaimer">
+      Fields marked with * are required.
+    </p>
+
+  </form>
+</div>
+

@@ -1,0 +1,99 @@
+
+<% layout("layouts/boilerplate") %>
+
+<%
+  const dashboardCategoryIcon = (category) => {
+    const value = String(category || "").toLowerCase();
+    if (value.includes("electric")) return "⚡";
+    if (value.includes("paint")) return "◫";
+    if (value.includes("plumb")) return "⌁";
+    if (value.includes("clean")) return "✦";
+    if (value.includes("ac")) return "❄";
+    if (value.includes("garden")) return "♧";
+    if (value.includes("laundry")) return "◇";
+    if (value.includes("tutor")) return "A";
+    if (value.includes("appliance")) return "⚙";
+    return "⌂";
+  };
+%>
+
+<div class="my-services-page">
+    <div class="my-services-header">
+        <div>
+            <span class="section-label">PROVIDER DASHBOARD</span>
+            <h1>My Services</h1>
+            <p class="page-subtitle">Manage and track your listed services.</p>
+        </div>
+
+        <a href="/services/new" class="my-add-btn">Add a service <span aria-hidden="true">+</span></a>
+    </div>
+
+    <div class="my-services-summary">
+        <div class="summary-card">
+            <span>Total Services</span>
+            <h2><%= services.length %></h2>
+        </div>
+        <div class="summary-card">
+            <span>Available Services</span>
+            <h2><%= services.filter(service => service.available).length %></h2>
+        </div>
+    </div>
+
+    <% if (services.length === 0) { %>
+        <div class="empty-services">
+            <div class="empty-icon">＋</div>
+            <h2>Start your service journey</h2>
+            <p>You haven't added any services yet. Create your first listing to get started.</p>
+            <a href="/services/new" class="my-add-btn">Create Your First Service</a>
+        </div>
+    <% } else { %>
+        <div class="my-services-grid">
+            <% services.forEach(service => { %>
+                <article class="my-service-card">
+                    <a class="my-service-media" href="/services/<%= service._id %>" aria-label="View <%= service.title %>">
+                        <% if (service.images && service.images.length > 0 && service.images[0].url) { %>
+                            <img src="<%= service.images[0].url %>" alt="<%= service.title %>" loading="lazy">
+                        <% } else { %>
+                            <div class="service-placeholder" role="img" aria-label="<%= service.category %> service">
+                                <span aria-hidden="true"><%= dashboardCategoryIcon(service.category) %></span>
+                                <small><%= service.category %></small>
+                            </div>
+                        <% } %>
+                    </a>
+                    <div class="my-card-top">
+                        <span class="service-category"><%= service.category %></span>
+                        <span class="service-status <%= service.available ? 'status-active' : 'status-inactive' %>">
+                            <%= service.available ? 'Available' : 'Unavailable' %>
+                        </span>
+                    </div>
+
+                    <h2><%= service.title %></h2>
+                    <p class="my-provider">Provider: <%= service.name %></p>
+
+                    <p class="my-description">
+                        <%= service.description || "No description added yet." %>
+                    </p>
+
+                    <div class="my-card-details">
+                        <span><span aria-hidden="true">⌖</span> <%= service.city || "Location not added" %></span>
+                        <strong>₹<%= Number(service.price).toLocaleString("en-IN") %></strong>
+                    </div>
+                    <% if (service.rating) { %>
+                        <p class="my-service-rating"><span aria-hidden="true">★</span> <%= Number(service.rating).toFixed(1) %> rating</p>
+                    <% } %>
+
+                    <div class="my-card-actions">
+                        <a href="/services/<%= service._id %>" class="my-view-btn">View details</a>
+                        <a href="/services/<%= service._id %>/edit" class="my-edit-btn">Edit</a>
+
+                        <form action="/services/<%= service._id %>?_method=DELETE"
+                              method="POST"
+                              onsubmit="return confirm('Delete this service permanently?')">
+                            <button type="submit" class="my-delete-btn">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            <% }) %>
+        </div>
+    <% } %>
+</div>

@@ -1,0 +1,38 @@
+<div class="flash-stack" aria-live="polite" aria-atomic="false">
+  <% if (success && success.length) { %>
+    <% success.forEach((message) => { %>
+      <div class="custom-flash alert-success" role="status">
+        <span class="flash-icon" aria-hidden="true">✓</span>
+        <span class="flash-message"><%= message %></span>
+        <button type="button" class="flash-close" aria-label="Dismiss message">×</button>
+      </div>
+    <% }) %>
+  <% } %>
+  <% if (error && error.length) { %>
+    <% error.forEach((message) => { %>
+      <div class="custom-flash alert-danger" role="alert">
+        <span class="flash-icon" aria-hidden="true">!</span>
+        <span class="flash-message"><%= message %></span>
+        <button type="button" class="flash-close" aria-label="Dismiss message">×</button>
+      </div>
+    <% }) %>
+  <% } %>
+  <% if (warning && warning.length) { %>
+    <% warning.forEach((message) => { %>
+      <div class="custom-flash alert-warning" role="status">
+        <span class="flash-icon" aria-hidden="true">!</span>
+        <span class="flash-message"><%= message %></span>
+        <button type="button" class="flash-close" aria-label="Dismiss message">×</button>
+      </div>
+    <% }) %>
+  <% } %>
+  <% if (info && info.length) { %>
+    <% info.forEach((message) => { %>
+      <div class="custom-flash alert-info" role="status">
+        <span class="flash-icon" aria-hidden="true">i</span>
+        <span class="flash-message"><%= message %></span>
+        <button type="button" class="flash-close" aria-label="Dismiss message">×</button>
+      </div>
+    <% }) %>
+  <% } %>
+</div>

@@ -1,0 +1,803 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<div class="show-page">
+  <a href="/services" class="back-link">← All services</a>
+
+  <%
+    const detailReviews = service.reviews || [];
+    const detailRating = detailReviews.reduce((sum, review) => sum + (Number(review.rating) || 0), 0);
+    const averageDetailRating = detailReviews.length ? (detailRating / detailReviews.length).toFixed(1) : "";
+    const isServiceOwner = currentUser && service.owner &&
+      String(service.owner._id || service.owner) === String(currentUser._id);
+  %>
+
+  <section class="show-hero">
+    <div class="show-gallery">
+      <% if (service.images && service.images.length > 0 && service.images[0].url) { %>
+        <figure class="show-main-image">
+          <img src="<%= service.images[0].url %>" alt="<%= service.title %>" fetchpriority="high">
+          <figcaption><%= service.category %> <span>·</span> Work by <%= service.name %></figcaption>
+        </figure>
+        <% if (service.images.length > 1) { %>
+          <div class="show-gallery-thumbnails">
+            <% service.images.slice(1).forEach((image, index) => { if (image.url) { %>
+              <figure class="show-gallery-thumbnail">
+                <img src="<%= image.url %>" alt="<%= service.title %> work sample <%= index + 2 %>" loading="lazy">
+              </figure>
+            <% } }) %>
+          </div>
+        <% } %>
+      <% } else { %>
+        <div class="show-image-placeholder" role="img" aria-label="No service photo available">
+          <span aria-hidden="true">⌂</span>
+          <p>Service photos will appear here</p>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="show-details-panel">
+      <div class="show-hero-content">
+        <div class="show-badges">
+          <span class="service-category"><%= service.category %></span>
+          <span class="service-status <%= service.available ? 'status-active' : 'status-inactive' %>">
+            <span class="status-dot"></span><%= service.available ? "Available" : "Currently unavailable" %>
+          </span>
+        </div>
+        <h1><%= service.title %></h1>
+        <div class="show-meta">
+          <span><span aria-hidden="true">⌖</span> <%= service.city || "Location not specified" %></span>
+          <% if (averageDetailRating) { %>
+            <a href="#reviews"><span class="rating-star" aria-hidden="true">★</span> <%= averageDetailRating %>
+              <span class="muted-inline">(<%= detailReviews.length %> <%= detailReviews.length === 1 ? "review" : "reviews" %>)</span>
+            </a>
+          <% } else { %>
+            <a href="#reviews">Be the first to review</a>
+          <% } %>
+        </div>
+        <p class="show-description">
+          <%= service.description || "A local professional ready to help with your everyday service needs." %>
+        </p>
+
+        <div class="show-provider">
+          <div class="provider-avatar"><%= service.name ? service.name.charAt(0).toUpperCase() : "S" %></div>
+          <div>
+            <span class="price-label">SERVICE PROVIDER</span>
+            <h3><%= service.name %></h3>
+          </div>
+        </div>
+      </div>
+
+      <aside class="show-price-card">
+        <span class="price-label">STARTING FROM</span>
+        <div class="show-price">₹<%= Number(service.price).toLocaleString("en-IN") %></div>
+        <p>Final cost may depend on the work required.</p>
+        <% if (service.phone) { %>
+          <a href="tel:<%= service.phone %>" class="primary-btn contact-btn">Contact provider <span aria-hidden="true">↗</span></a>
+        <% } else { %>
+          <p class="contact-note">No phone number has been provided.</p>
+        <% } %>
+        <% if (service.phone) { %>
+          <a class="phone-detail" href="tel:<%= service.phone %>"><span aria-hidden="true">☎</span> <%= service.phone %></a>
+        <% } %>
+      </aside>
+    </div>
+  </section>
+
+  <section class="details-section">
+    <div class="details-heading">
+      <span class="hero-tag">THE DETAILS</span>
+      <h2>Everything you need to know.</h2>
+    </div>
+
+    <div class="details-grid">
+      <div class="detail-card">
+        <span class="detail-icon">⌖</span>
+        <div>
+          <span class="price-label">LOCATION</span>
+          <h3><%= service.city || "Not specified" %></h3>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <span class="detail-icon">◷</span>
+        <div>
+          <span class="price-label">EXPERIENCE</span>
+          <h3><%= service.experience != null ? service.experience + " years" : "Not specified" %></h3>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <span class="detail-icon">★</span>
+        <div>
+          <span class="price-label">CUSTOMER RATING</span>
+          <h3><%= averageDetailRating || (service.rating ? Number(service.rating).toFixed(1) : "Not rated yet") %></h3>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <span class="detail-icon">✓</span>
+        <div>
+          <span class="price-label">AVAILABILITY</span>
+          <h3 class="<%= service.available ? 'available-text' : 'unavailable-text' %>">
+            <%= service.available ? "Available" : "Currently unavailable" %>
+          </h3>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (isServiceOwner) { %>
+    <div class="show-actions">
+      <a href="/services/<%= service._id %>/edit" class="primary-btn">Edit Listing ↗</a>
+
+      <form action="/services/<%= service._id %>?_method=DELETE"
+            method="POST"
+            onsubmit="return confirm('Are you sure you want to delete this service?');">
+        <button type="submit" class="delete-btn">Delete Listing</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+
+
+
+
+<%
+  const reviewList = service.reviews || [];
+  const totalReviews = reviewList.length;
+  const ratingCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+
+  let ratingTotal = 0;
+
+  reviewList.forEach((r) => {
+    const rating = Number(r.rating) || 0;
+    if (rating >= 1 && rating <= 5) {
+      ratingCounts[rating]++;
+      ratingTotal += rating;
+    }
+  });
+
+  const averageRating = totalReviews
+    ? ratingTotal / totalReviews
+    : 0;
+
+  const averageDisplay = averageRating.toFixed(1);
+  const ratingLevels = {
+    1: "Poor",
+    2: "Okay",
+    3: "Good",
+    4: "Great",
+    5: "Loved it"
+  };
+
+  const ratingEmojis = {
+    1: "😞",
+    2: "😕",
+    3: "😐",
+    4: "🙂",
+    5: "😍"
+  };
+%>
+
+<section class="review-section" id="reviews" aria-labelledby="reviews-heading">
+
+  <!-- SECTION HEADER -->
+  <div class="review-header">
+    <div>
+      <p class="review-eyebrow">REAL CUSTOMER EXPERIENCES</p>
+      <h2 id="reviews-heading" class="review-heading">
+        Words that <em>matter.</em>
+      </h2>
+      <p class="review-intro">
+        Honest feedback from people who have experienced this service.
+      </p>
+    </div>
+
+    <a href="#write-review" class="review-write-link">
+      Write a review <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  <!-- RATING SUMMARY -->
+  <div class="review-summary">
+
+    <div class="review-score-panel">
+      <div
+        class="review-gauge"
+        data-score="<%= averageRating %>"
+        role="img"
+        aria-label="<%= averageDisplay %> out of 5 stars, based on <%= totalReviews %> reviews"
+      >
+        <div class="review-gauge-inner">
+          <strong class="review-average"><%= averageDisplay %></strong>
+          <span class="review-gauge-label">out of 5</span>
+        </div>
+      </div>
+
+      <div class="review-score-copy">
+        <h3>
+          <%= totalReviews ? "Customer satisfaction" : "Your opinion matters" %>
+        </h3>
+
+        <p>
+          Based on <strong><%= totalReviews %></strong>
+          <%= totalReviews === 1 ? "review" : "reviews" %>
+        </p>
+
+        <% if (totalReviews > 0 && averageRating >= 4.5) { %>
+          <span class="review-badge">
+            <span aria-hidden="true">✦</span> Highly rated
+          </span>
+        <% } %>
+
+        <% if (totalReviews >= 5 && ratingCounts[5] / totalReviews >= 0.7) { %>
+          <span class="review-badge review-badge-secondary">
+            Most recommended
+          </span>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- RATING DISTRIBUTION -->
+    <div class="review-distribution" aria-label="Rating distribution">
+      <% [5, 4, 3, 2, 1].forEach((star) => {
+        const count = ratingCounts[star];
+        const percentage = totalReviews
+          ? Math.round((count / totalReviews) * 100)
+          : 0;
+      %>
+        <div class="rating-row">
+          <span class="rating-row-label"><%= star %> <span aria-hidden="true">★</span></span>
+
+          <div
+            class="rating-track"
+            role="progressbar"
+            aria-label="<%= star %> star reviews"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="<%= percentage %>"
+          >
+            <span
+              class="rating-track-fill"
+              data-width="<%= percentage %>%"
+            ></span>
+          </div>
+
+          <span class="rating-row-count"><%= count %></span>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <!-- WRITE A REVIEW -->
+  <div class="review-form-panel" id="write-review">
+    <div class="review-form-heading">
+      <span class="review-form-icon" aria-hidden="true">✳</span>
+      <div>
+        <h3>Share your <em>experience.</em></h3>
+        <p>Your feedback helps others choose with confidence.</p>
+      </div>
+    </div>
+
+    <% if (currentUser) { %>
+      <form
+        action="/services/<%= service._id %>/reviews"
+        method="POST"
+        class="service-form review-form"
+        id="service-review-form"
+      >
+        <div class="form-group review-rating-group">
+          <fieldset class="review-rating-fieldset">
+            <legend class="review-field-label">
+              How was your experience? <span aria-hidden="true">*</span>
+            </legend>
+
+            <div class="emoji-rating-picker" role="radiogroup" aria-label="Choose a rating">
+              <% [1, 2, 3, 4, 5].forEach((rating) => { %>
+                <label class="emoji-rating-option" for="review-rating-<%= rating %>">
+                  <input
+                    type="radio"
+                    id="review-rating-<%= rating %>"
+                    name="review[rating]"
+                    value="<%= rating %>"
+                    required
+                  >
+                  <span class="emoji-rating-face" aria-hidden="true">
+                    <%= ratingEmojis[rating] %>
+                  </span>
+                  <span class="emoji-rating-text"><%= ratingLevels[rating] %></span>
+                </label>
+              <% }); %>
+            </div>
+          </fieldset>
+
+          <p class="validation-message review-rating-error" aria-live="polite" hidden>
+            Please select a rating.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label class="review-field-label" for="review-comment">
+            Tell us about it <span aria-hidden="true">*</span>
+          </label>
+
+          <textarea
+            class="review-textarea"
+            id="review-comment"
+            name="review[comment]"
+            rows="5"
+            minlength="3"
+            maxlength="300"
+            placeholder="What did you appreciate? What could have been better?"
+            required
+            aria-describedby="review-char-count review-comment-error"
+          ></textarea>
+
+          <div class="review-textarea-footer">
+            <p class="validation-message" id="review-comment-error" aria-live="polite" hidden>
+              Please write a review (at least 3 characters).
+            </p>
+            <span class="review-character-count" id="review-char-count" aria-live="polite">0/300</span>
+          </div>
+        </div>
+
+        <fieldset class="form-group review-tags-fieldset">
+          <legend class="review-field-label">
+            What stood out? <span class="review-optional">(optional)</span>
+          </legend>
+
+          <div class="review-tag-picker">
+            <% ["On time", "Professional", "Fair price", "Clean work", "Friendly"].forEach((tag) => { %>
+              <label class="review-tag-option">
+                <input type="checkbox" name="review[tags]" value="<%= tag %>">
+                <span><%= tag %></span>
+              </label>
+            <% }); %>
+          </div>
+        </fieldset>
+
+        <div class="review-form-actions">
+          <p class="review-privacy-note">
+            <span aria-hidden="true">◇</span> Keep it kind, honest, and helpful.
+          </p>
+
+          <button type="submit" class="primary-btn review-submit-btn">
+            <span class="review-submit-label">Publish review</span>
+            <span class="review-submit-loading" hidden>
+              <span class="review-spinner" aria-hidden="true"></span>
+              Publishing…
+            </span>
+            <span aria-hidden="true" class="review-submit-arrow">↗</span>
+          </button>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="review-login-prompt">
+        <p>Please log in to share your experience with this service.</p>
+        <a href="/login" class="primary-btn review-login-btn">Log in to review</a>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- REVIEW LIST -->
+  <div class="review-list-header">
+    <div>
+      <h3>Customer <em>stories.</em></h3>
+      <p><%= totalReviews %> <%= totalReviews === 1 ? "review" : "reviews" %> shared</p>
+    </div>
+
+    <% if (totalReviews > 1) { %>
+      <div class="review-sort" role="group" aria-label="Sort reviews">
+        <button type="button" class="review-sort-chip is-active" data-sort="newest" aria-pressed="true">Newest</button>
+        <button type="button" class="review-sort-chip" data-sort="highest" aria-pressed="false">Highest</button>
+        <button type="button" class="review-sort-chip" data-sort="lowest" aria-pressed="false">Lowest</button>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (totalReviews > 0) { %>
+    <div class="review-list" id="review-list">
+      <% reviewList.forEach((review, index) => {
+        const author = review.author;
+        const authorName = author && author.username
+          ? author.username
+          : "ServiceNest customer";
+
+        const reviewRating = Number(review.rating) || 0;
+        const reviewTags = Array.isArray(review.tags) ? review.tags : [];
+        const authorInitial = authorName.trim().charAt(0).toUpperCase() || "S";
+
+        let avatarHash = 0;
+        for (let i = 0; i < authorName.length; i++) {
+          avatarHash = authorName.charCodeAt(i) + ((avatarHash << 5) - avatarHash);
+        }
+        const avatarColor = ["#dce9df", "#f2e5d3", "#dce7ed", "#e9dfee", "#f0dfd9"][Math.abs(avatarHash) % 5];
+
+        const reviewDate = review.createdAt ? new Date(review.createdAt) : null;
+        const reviewTimestamp = reviewDate && !isNaN(reviewDate.getTime())
+          ? reviewDate.getTime()
+          : 0;
+
+        const canDeleteReview = currentUser && author &&
+          String(author._id || author) === String(currentUser._id);
+      %>
+        <article
+          class="review-card"
+          data-rating="<%= reviewRating %>"
+          data-date="<%= reviewTimestamp %>"
+          data-index="<%= index %>"
+          <%= index >= 3 ? 'hidden' : '' %>
+        >
+          <div class="review-card-top">
+            <div class="review-author">
+              <span
+                class="review-avatar"
+                style="--avatar-bg: <%= avatarColor %>"
+                aria-hidden="true"
+              ><%= authorInitial %></span>
+
+              <div class="review-author-details">
+                <h4 class="review-author-name"><%= authorName %></h4>
+                <div class="review-meta">
+                  <span class="review-verified">
+                    <span aria-hidden="true">✓</span> Customer review
+                  </span>
+                  <span class="review-meta-dot" aria-hidden="true">·</span>
+                  <time
+                    class="review-relative-date"
+                    datetime="<%= reviewDate && !isNaN(reviewDate.getTime()) ? reviewDate.toISOString() : '' %>"
+                    data-timestamp="<%= reviewTimestamp %>"
+                  ><%= reviewTimestamp ? reviewDate.toLocaleDateString() : "Recently" %></time>
+                </div>
+              </div>
+            </div>
+
+            <div class="review-card-rating" aria-label="<%= reviewRating %> out of 5 stars">
+              <span class="review-stars" aria-hidden="true">
+                <% for (let i = 1; i <= 5; i++) { %>
+                  <span class="<%= i <= reviewRating ? 'is-filled' : '' %>">★</span>
+                <% } %>
+              </span>
+              <span class="review-card-rating-number"><%= reviewRating %>.0</span>
+            </div>
+          </div>
+
+          <p class="review-card-comment"><%= review.comment %></p>
+
+          <% if (reviewTags.length) { %>
+            <div class="review-card-tags" aria-label="Service highlights">
+              <% reviewTags.forEach((tag) => { %>
+                <span class="review-card-tag"><span aria-hidden="true">✓</span> <%= tag %></span>
+              <% }); %>
+            </div>
+          <% } %>
+
+          <% if (canDeleteReview) { %>
+            <form
+              action="/services/<%= service._id %>/reviews/<%= review._id %>?_method=DELETE"
+              method="POST"
+              class="review-delete-form"
+              onsubmit="return confirm('Are you sure you want to delete this review?')"
+            >
+              <button type="submit" class="review-delete-btn">Delete review</button>
+            </form>
+          <% } %>
+        </article>
+      <% }); %>
+    </div>
+
+    <div class="review-show-more-wrap" id="review-show-more-wrap" <%= totalReviews <= 3 ? 'hidden' : '' %>>
+      <button type="button" class="review-show-more" id="review-show-more">
+        Show more reviews <span aria-hidden="true">↓</span>
+      </button>
+    </div>
+
+  <% } else { %>
+    <div class="review-empty-state">
+      <div class="review-empty-illustration" aria-hidden="true">
+        <span class="review-empty-spark review-empty-spark-one">✦</span>
+        <span class="review-empty-bubble">“ ”</span>
+        <span class="review-empty-spark review-empty-spark-two">✧</span>
+      </div>
+      <h3>Be the first to <em>review.</em></h3>
+      <p>Your experience could help someone find the right person for the job.</p>
+      <% if (currentUser) { %>
+        <a href="#write-review" class="review-empty-link">Share your experience ↗</a>
+      <% } else { %>
+        <a href="/login" class="review-empty-link">Log in to leave a review ↗</a>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+
+<script>
+(() => {
+  const initReviews = () => {
+    const section = document.querySelector(".review-section");
+    if (!section || section.dataset.initialized === "true") return;
+    section.dataset.initialized = "true";
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    // 1. Animate rating ring and distribution bars on scroll
+    const gauge = section.querySelector(".review-gauge");
+    const fills = section.querySelectorAll(".rating-track-fill");
+
+    const animateSummary = () => {
+      if (gauge) {
+        const score = Math.max(
+          0,
+          Math.min(5, Number(gauge.dataset.score) || 0)
+        );
+        const angle = (score / 5) * 360;
+
+        gauge.style.setProperty(
+          "--rating-angle",
+          reduceMotion ? `${angle}deg` : "0deg"
+        );
+
+        if (!reduceMotion) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              gauge.style.setProperty(
+                "--rating-angle",
+                `${angle}deg`
+              );
+            });
+          });
+        }
+      }
+
+      fills.forEach((fill) => {
+        const width = fill.dataset.width || "0%";
+        fill.style.width = reduceMotion ? width : "0%";
+
+        if (!reduceMotion) {
+          requestAnimationFrame(() => {
+            fill.style.width = width;
+          });
+        }
+      });
+    };
+
+    if ("IntersectionObserver" in window && !reduceMotion) {
+      const summaryObserver = new IntersectionObserver(
+        (entries, observer) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            animateSummary();
+            observer.disconnect();
+          }
+        },
+        { threshold: 0.15 }
+      );
+
+      summaryObserver.observe(
+        section.querySelector(".review-summary") || section
+      );
+    } else {
+      animateSummary();
+    }
+
+    // 2. Live character counter
+    const comment = section.querySelector("#review-comment");
+    const charCount = section.querySelector("#review-char-count");
+    const commentError = section.querySelector("#review-comment-error");
+
+    const updateCharacterCount = () => {
+      if (!comment || !charCount) return;
+
+      const length = comment.value.length;
+      const max = Number(comment.maxLength) || 300;
+
+      charCount.textContent = `${length}/${max}`;
+      charCount.classList.toggle("is-near-limit", length >= max * 0.85);
+      charCount.classList.toggle("is-at-limit", length >= max);
+    };
+
+    if (comment) {
+      comment.addEventListener("input", () => {
+        updateCharacterCount();
+
+        if (comment.value.trim().length >= 3) {
+          comment.classList.remove("field-invalid");
+          if (commentError) commentError.hidden = true;
+        }
+      });
+
+      updateCharacterCount();
+    }
+
+    // 3. Emoji rating selection and required validation
+    const ratingInputs = section.querySelectorAll(
+      'input[name="review[rating]"]'
+    );
+    const ratingFieldset = section.querySelector(".review-rating-fieldset");
+    const ratingError = section.querySelector(".review-rating-error");
+
+    const hasRating = () =>
+      Array.from(ratingInputs).some((input) => input.checked);
+
+    ratingInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        if (hasRating()) {
+          ratingFieldset?.classList.remove("field-invalid");
+          if (ratingError) ratingError.hidden = true;
+        }
+      });
+    });
+
+    // 4. Relative dates
+    const formatRelativeDate = (timestamp) => {
+      const date = new Date(timestamp);
+      if (Number.isNaN(date.getTime())) return "Recently";
+
+      const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+      if (seconds < 0) return "Just now";
+
+      const units = [
+        ["year", 31536000],
+        ["month", 2592000],
+        ["week", 604800],
+        ["day", 86400],
+        ["hour", 3600],
+        ["minute", 60]
+      ];
+
+      if (seconds < 60) return "Just now";
+
+      for (const [name, size] of units) {
+        const amount = Math.floor(seconds / size);
+        if (amount >= 1) {
+          return `${amount} ${name}${amount === 1 ? "" : "s"} ago`;
+        }
+      }
+
+      return "Just now";
+    };
+
+    section.querySelectorAll(".review-relative-date").forEach((element) => {
+      const timestamp = Number(element.dataset.timestamp);
+      if (timestamp > 0) {
+        element.textContent = formatRelativeDate(timestamp);
+      }
+    });
+
+    // 5. Sort reviews without a page reload
+    const list = section.querySelector("#review-list");
+    const sortButtons = section.querySelectorAll(".review-sort-chip");
+    const showMoreButton = section.querySelector("#review-show-more");
+    const showMoreWrap = section.querySelector("#review-show-more-wrap");
+
+    if (!list) return;
+
+    const initialCards = Array.from(list.querySelectorAll(".review-card"));
+    let currentSort = "newest";
+    let expanded = false;
+
+    const sortCards = () => {
+      const cards = Array.from(list.querySelectorAll(".review-card"));
+
+      cards.sort((a, b) => {
+        const ratingA = Number(a.dataset.rating) || 0;
+        const ratingB = Number(b.dataset.rating) || 0;
+        const dateA = Number(a.dataset.date) || 0;
+        const dateB = Number(b.dataset.date) || 0;
+        const indexA = Number(a.dataset.index) || 0;
+        const indexB = Number(b.dataset.index) || 0;
+
+        if (currentSort === "highest") {
+          return ratingB - ratingA || dateB - dateA;
+        }
+
+        if (currentSort === "lowest") {
+          return ratingA - ratingB || dateB - dateA;
+        }
+
+        return dateB - dateA || indexA - indexB;
+      });
+
+      cards.forEach((card, index) => {
+        list.appendChild(card);
+        card.hidden = !expanded && index >= 3;
+      });
+
+      if (showMoreWrap) {
+        showMoreWrap.hidden = cards.length <= 3 || expanded;
+      }
+
+      if (showMoreButton) {
+        showMoreButton.innerHTML =
+          'Show more reviews <span aria-hidden="true">↓</span>';
+      }
+    };
+
+    sortButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        currentSort = button.dataset.sort || "newest";
+        expanded = false;
+
+        sortButtons.forEach((item) => {
+          const active = item === button;
+          item.classList.toggle("is-active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+
+        sortCards();
+      });
+    });
+
+    if (showMoreButton) {
+      showMoreButton.addEventListener("click", () => {
+        expanded = true;
+        sortCards();
+      });
+    }
+
+    // Start in newest-first order, then show only the first 3
+    initialCards.sort((a, b) => {
+      const dateA = Number(a.dataset.date) || 0;
+      const dateB = Number(b.dataset.date) || 0;
+      return dateB - dateA || Number(a.dataset.index) - Number(b.dataset.index);
+    });
+
+    initialCards.forEach((card) => list.appendChild(card));
+    sortCards();
+
+    // 6. Validate and show submit loading state
+    const form = section.querySelector("#service-review-form");
+    if (!form) return;
+
+    form.addEventListener("submit", (event) => {
+      const validRating = hasRating();
+      const validComment = comment && comment.value.trim().length >= 3;
+
+      if (!validRating || !validComment || !form.checkValidity()) {
+        event.preventDefault();
+
+        if (!validRating) {
+          ratingFieldset?.classList.add("field-invalid");
+          if (ratingError) ratingError.hidden = false;
+        }
+
+        if (!validComment && comment) {
+          comment.classList.add("field-invalid");
+          if (commentError) commentError.hidden = false;
+        }
+
+        form.reportValidity();
+
+        const firstInvalid = !validRating
+          ? ratingInputs[0]
+          : comment;
+
+        firstInvalid?.focus();
+        return;
+      }
+
+      const button = form.querySelector(".review-submit-btn");
+      const label = form.querySelector(".review-submit-label");
+      const loading = form.querySelector(".review-submit-loading");
+      const arrow = form.querySelector(".review-submit-arrow");
+
+      if (button && label && loading) {
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        label.hidden = true;
+        loading.hidden = false;
+        if (arrow) arrow.hidden = true;
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initReviews);
+  } else {
+    initReviews();
+  }
+})();
+</script>
+
