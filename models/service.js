@@ -11,9 +11,15 @@ const serviceSchema = new mongoose.Schema(
       maxlength: [50, "Name cannot exceed 50 characters"]
     },
 
-    category: {
+    locationType: {
     type: String,
-    enum: [
+    enum: ["address-matched", "demo"],
+    default: "address-matched"
+    },
+
+    category: {
+      type: String,
+      enum: [
         "Plumber",
         "Electrician",
         "Carpenter",
@@ -26,9 +32,9 @@ const serviceSchema = new mongoose.Schema(
         "Home Tutor",
         "Laundry",
         "Other"
-    ],
-    required: true
-},
+      ],
+      required: true
+    },
 
     title: {
       type: String,
@@ -61,6 +67,30 @@ const serviceSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, "City name cannot exceed 100 characters"],
       default: ""
+    },
+
+    // New field: Provider's complete service address
+    address: {
+      type: String,
+      trim: true,
+      maxlength: [300, "Address cannot exceed 300 characters"],
+      default: ""
+    },
+
+    // New field: Geographic latitude from Mapbox
+    latitude: {
+      type: Number,
+      min: -90,
+      max: 90,
+      default: null
+    },
+
+    // New field: Geographic longitude from Mapbox
+    longitude: {
+      type: Number,
+      min: -180,
+      max: 180,
+      default: null
     },
 
     phone: {
@@ -100,28 +130,30 @@ const serviceSchema = new mongoose.Schema(
     },
 
     owner: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "User",
-  required: true
-},
-    reviews: [
-  {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Review"
-  }
-],
-images: [
-  {
-    url: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       required: true
     },
-    filename: {
-      type: String,
-      required: true
-    }
-  }
-],
+
+    reviews: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Review"
+      }
+    ],
+
+    images: [
+      {
+        url: {
+          type: String,
+          required: true
+        },
+        filename: {
+          type: String,
+          required: true
+        }
+      }
+    ]
   },
   { timestamps: true }
 );

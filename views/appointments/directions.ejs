@@ -1,0 +1,349 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<link
+  href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css"
+  rel="stylesheet"
+/>
+
+<style>
+  .directions-page {
+    max-width: 1150px;
+    margin: 30px auto;
+    padding: 0 18px;
+  }
+
+  .directions-header {
+    margin-bottom: 20px;
+  }
+
+  .directions-header h2 {
+    color: #0f172a;
+    font-weight: 750;
+  }
+
+  .appointment-info {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+
+  .appointment-info p {
+    margin: 7px 0;
+    color: #334155;
+  }
+
+  .map-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+  }
+
+  .map-action-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 17px;
+    background: #0f766e;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .map-action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  #appointmentMap {
+    width: 100%;
+    height: 520px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #e2e8f0;
+  }
+
+  .route-summary {
+    display: none;
+    margin-top: 16px;
+    padding: 18px;
+    background: #ecfeff;
+    border: 1px solid #a5f3fc;
+    border-radius: 12px;
+  }
+
+  .route-summary strong {
+    color: #0f172a;
+    margin-right: 25px;
+  }
+
+  .directions-message {
+    padding: 14px;
+    border-radius: 9px;
+    margin: 15px 0;
+    background: #f1f5f9;
+    color: #334155;
+  }
+
+  .directions-error {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-top: 18px;
+    color: #0f766e;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  @media (max-width: 600px) {
+    #appointmentMap {
+      height: 400px;
+    }
+  }
+</style>
+
+<div class="directions-page">
+
+  <div class="directions-header">
+    <h2>Navigate to Customer</h2>
+    <p>Get the driving route from your current location to the customer's home.</p>
+  </div>
+
+  <div class="appointment-info">
+    <p><strong>Service:</strong> <%= appointment.serviceTitle %></p>
+    <p><strong>Customer:</strong> <%= appointment.customer.username %></p>
+    <p><strong>Address:</strong> <%= appointment.customerAddress %>, <%= appointment.city %></p>
+    <p><strong>Appointment:</strong> <%= new Date(appointment.appointmentDate).toLocaleString("en-IN") %></p>
+  </div>
+
+  <% if (!hasCoordinates) { %>
+
+    <div class="directions-message directions-error">
+      <strong>Location unavailable.</strong>
+      We couldn't find map coordinates for this customer address.
+      Please contact the customer to confirm their address.
+    </div>
+
+  <% } else if (!mapboxToken || !mapboxToken.startsWith("pk.")) { %>
+
+    <div class="directions-message directions-error">
+      Mapbox configuration is missing or invalid. Please check your server configuration.
+    </div>
+
+  <% } else { %>
+
+    <div class="map-actions">
+      <button type="button" class="map-action-btn" id="startNavigation">
+        Find My Location & Get Route
+      </button>
+
+      <button type="button" class="map-action-btn" id="refreshLocation" disabled>
+        Refresh My Location
+      </button>
+    </div>
+
+    <div id="directionsMessage" class="directions-message">
+      Click "Find My Location & Get Route" and allow location access.
+    </div>
+
+    <div
+      id="appointmentMap"
+      data-mapbox-token="<%= mapboxToken %>"
+      data-destination-lat="<%= appointment.latitude %>"
+      data-destination-lng="<%= appointment.longitude %>"
+    ></div>
+
+    <div class="route-summary" id="routeSummary">
+      <strong id="routeDistance"></strong>
+      <strong id="routeDuration"></strong>
+    </div>
+
+  <% } %>
+
+  <a href="/appointments/provider" class="back-link">
+    ← Back to Appointment Requests
+  </a>
+
+</div>
+
+<% if (hasCoordinates && mapboxToken && mapboxToken.startsWith("pk.")) { %>
+
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+
+<script>
+  const mapElement = document.getElementById("appointmentMap");
+
+  const mapboxToken = mapElement.dataset.mapboxToken;
+  const destinationLat = Number(mapElement.dataset.destinationLat);
+  const destinationLng = Number(mapElement.dataset.destinationLng);
+
+  const message = document.getElementById("directionsMessage");
+  const startButton = document.getElementById("startNavigation");
+  const refreshButton = document.getElementById("refreshLocation");
+
+  const routeSummary = document.getElementById("routeSummary");
+  const routeDistance = document.getElementById("routeDistance");
+  const routeDuration = document.getElementById("routeDuration");
+
+  mapboxgl.accessToken = mapboxToken;
+
+  const map = new mapboxgl.Map({
+    container: "appointmentMap",
+    style: "mapbox://styles/mapbox/streets-v12",
+    center: [destinationLng, destinationLat],
+    zoom: 13
+  });
+
+  map.addControl(new mapboxgl.NavigationControl());
+
+  const destinationMarker = new mapboxgl.Marker({ color: "#dc2626" })
+    .setLngLat([destinationLng, destinationLat])
+    .setPopup(new mapboxgl.Popup().setText("Customer's Home"))
+    .addTo(map);
+
+  let providerMarker = null;
+
+  function showMessage(text, isError = false) {
+    message.textContent = text;
+    message.classList.toggle("directions-error", isError);
+  }
+
+  async function getRoute(providerLng, providerLat) {
+    showMessage("Finding the best driving route...");
+
+    const coordinates =
+      `${providerLng},${providerLat};${destinationLng},${destinationLat}`;
+
+    const url =
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${coordinates}` +
+      `?geometries=geojson&overview=full&steps=true&access_token=${encodeURIComponent(mapboxToken)}`;
+
+    try {
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (!response.ok || !data.routes || !data.routes.length) {
+        throw new Error(data.message || "No driving route found.");
+      }
+
+      const route = data.routes[0];
+
+      const routeGeoJSON = {
+        type: "Feature",
+        properties: {},
+        geometry: route.geometry
+      };
+
+      if (map.getSource("appointmentRoute")) {
+        map.getSource("appointmentRoute").setData(routeGeoJSON);
+      } else {
+        map.addSource("appointmentRoute", {
+          type: "geojson",
+          data: routeGeoJSON
+        });
+
+        map.addLayer({
+          id: "appointmentRouteLine",
+          type: "line",
+          source: "appointmentRoute",
+          layout: {
+            "line-join": "round",
+            "line-cap": "round"
+          },
+          paint: {
+            "line-color": "#2563eb",
+            "line-width": 6
+          }
+        });
+      }
+
+      const distanceKm = route.distance / 1000;
+      const durationMinutes = Math.round(route.duration / 60);
+
+      routeDistance.textContent = `Distance: ${distanceKm.toFixed(2)} km`;
+      routeDuration.textContent = `Estimated time: ${durationMinutes} minutes`;
+
+      routeSummary.style.display = "block";
+
+      const bounds = new mapboxgl.LngLatBounds();
+
+      route.geometry.coordinates.forEach((coordinate) => {
+        bounds.extend(coordinate);
+      });
+
+      map.fitBounds(bounds, {
+        padding: 65,
+        maxZoom: 15
+      });
+
+      showMessage("Driving route successfully loaded.");
+
+    } catch (error) {
+      console.error("Directions error:", error);
+      showMessage(error.message || "Unable to calculate the route.", true);
+    }
+  }
+
+  function findProviderLocation() {
+    if (!navigator.geolocation) {
+      showMessage("Geolocation is not supported by this browser.", true);
+      return;
+    }
+
+    startButton.disabled = true;
+    refreshButton.disabled = true;
+
+    showMessage("Getting your current location...");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const providerLat = position.coords.latitude;
+        const providerLng = position.coords.longitude;
+
+        if (providerMarker) {
+          providerMarker.setLngLat([providerLng, providerLat]);
+        } else {
+          providerMarker = new mapboxgl.Marker({ color: "#16a34a" })
+            .setLngLat([providerLng, providerLat])
+            .setPopup(new mapboxgl.Popup().setText("Your Current Location"))
+            .addTo(map);
+        }
+
+        await getRoute(providerLng, providerLat);
+
+        startButton.disabled = false;
+        refreshButton.disabled = false;
+      },
+      (error) => {
+        let errorMessage = "Unable to get your location.";
+
+        if (error.code === 1) {
+          errorMessage = "Location permission denied. Allow location access in your browser.";
+        } else if (error.code === 2) {
+          errorMessage = "Your current location is unavailable.";
+        } else if (error.code === 3) {
+          errorMessage = "Location request timed out. Please try again.";
+        }
+
+        showMessage(errorMessage, true);
+        startButton.disabled = false;
+        refreshButton.disabled = false;
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
+  }
+
+  startButton.addEventListener("click", findProviderLocation);
+  refreshButton.addEventListener("click", findProviderLocation);
+</script>
+
+<% } %>

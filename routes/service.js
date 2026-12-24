@@ -35,6 +35,11 @@ const isOwner = wrapAsync(async (req, res, next) => {
 
     next();
 });
+// EXPLORE SERVICES ON MAP
+router.get(
+    "/map",
+    wrapAsync(serviceController.map)
+);
 
 // ALL SERVICES
 router.route("/")
@@ -44,6 +49,7 @@ router.route("/")
     uploadServiceImages,
     wrapAsync(serviceController.create)
 );
+
 
 // NEW SERVICE FORM
 router.get(

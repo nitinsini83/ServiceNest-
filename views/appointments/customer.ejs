@@ -1,0 +1,87 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<style>
+  .booking-status {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-weight: 600;
+    height: fit-content;
+  }
+
+  .booking-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .booking-accepted {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .booking-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .booking-completed {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+</style>
+
+<div class="container" style="max-width:1000px; margin:40px auto; padding:20px;">
+  <h1>My Bookings</h1>
+  <p style="color:#64748b;">Track your service appointment requests and confirmations.</p>
+
+  <% if (!appointments.length) { %>
+    <div style="padding:35px; background:#f8fafc; border-radius:12px; text-align:center; margin-top:25px;">
+      <h3>No bookings yet</h3>
+      <p>You haven't requested any service appointments.</p>
+      <a href="/services" class="primary-btn">Explore Services ↗</a>
+    </div>
+  <% } else { %>
+
+    <div style="display:grid; gap:20px; margin-top:25px;">
+      <% appointments.forEach((booking) => { %>
+        <article style="border:1px solid #e2e8f0; border-radius:14px; padding:22px; background:white;">
+
+          <div style="display:flex; justify-content:space-between; gap:15px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0 0 8px;"><%= booking.serviceTitle %></h2>
+              <p style="margin:0; color:#64748b;"><%= booking.category %></p>
+            </div>
+
+            <span class="booking-status booking-<%= booking.status %>">
+              <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+            </span>
+          </div>
+
+          <hr style="border:0; border-top:1px solid #e2e8f0; margin:18px 0;">
+
+          <p><strong>Provider:</strong> <%= booking.provider ? booking.provider.username : "Provider" %></p>
+
+          <p><strong>Appointment:</strong>
+            <%= new Date(booking.appointmentDate).toLocaleString("en-IN", { dateStyle:"medium", timeStyle:"short" }) %>
+          </p>
+
+          <p><strong>Starting price:</strong> ₹<%= Number(booking.price).toLocaleString("en-IN") %></p>
+
+          <p><strong>Service address:</strong> <%= booking.customerAddress %>, <%= booking.city %></p>
+
+          <p><strong>Mobile:</strong> <%= booking.customerPhone %></p>
+
+          <% if (booking.instructions) { %>
+            <p><strong>Instructions:</strong> <%= booking.instructions %></p>
+          <% } %>
+
+          <p style="font-size:13px; color:#64748b; margin-bottom:0;">
+            Requested on <%= new Date(booking.createdAt).toLocaleDateString("en-IN") %>
+          </p>
+
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

@@ -1,0 +1,114 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<div class="container" style="max-width: 760px; margin: 45px auto; padding: 25px;">
+  <a href="/services/<%= service._id %>" style="text-decoration:none;">
+    ← Back to service
+  </a>
+
+  <div style="margin-top:25px;">
+    <p style="color:#0f766e; font-weight:700; letter-spacing:1px;">
+      SERVICENEST BOOKING
+    </p>
+
+    <h1>Book your appointment</h1>
+    <p style="color:#64748b;">
+      Send a booking request to the service provider. Your appointment will
+      remain pending until the provider confirms it.
+    </p>
+  </div>
+
+  <div style="background:#f0fdfa; padding:20px; border-radius:12px; margin:25px 0;">
+    <h3 style="margin-top:0;"><%= service.title %></h3>
+    <p><strong>Provider:</strong> <%= service.name %></p>
+    <p><strong>Category:</strong> <%= service.category %></p>
+    <p style="margin-bottom:0;">
+      <strong>Starting price:</strong>
+      ₹<%= Number(service.price).toLocaleString("en-IN") %>
+    </p>
+  </div>
+
+  <form
+    action="/appointments/<%= service._id %>"
+    method="POST"
+    style="display:grid; gap:18px;"
+  >
+    <div>
+      <label for="appointmentDate"><strong>Appointment date and time *</strong></label>
+      <input
+        type="datetime-local"
+        id="appointmentDate"
+        name="appointment[appointmentDate]"
+        required
+        style="display:block; width:100%; padding:12px; margin-top:7px;"
+      >
+    </div>
+
+    <div>
+      <label for="customerPhone"><strong>Mobile number *</strong></label>
+      <input
+        type="tel"
+        id="customerPhone"
+        name="appointment[customerPhone]"
+        pattern="[0-9]{10}"
+        maxlength="10"
+        minlength="10"
+        inputmode="numeric"
+        placeholder="Enter 10-digit mobile number"
+        required
+        style="display:block; width:100%; padding:12px; margin-top:7px;"
+      >
+    </div>
+
+    <div>
+      <label for="customerAddress"><strong>Your complete home address *</strong></label>
+      <textarea
+        id="customerAddress"
+        name="appointment[customerAddress]"
+        rows="3"
+        maxlength="300"
+        placeholder="House number, street, sector, landmark..."
+        required
+        style="display:block; width:100%; padding:12px; margin-top:7px;"
+      ></textarea>
+    </div>
+
+    <div>
+      <label for="city"><strong>City *</strong></label>
+      <input
+        type="text"
+        id="city"
+        name="appointment[city]"
+        maxlength="100"
+        placeholder="e.g. Gurugram"
+        required
+        style="display:block; width:100%; padding:12px; margin-top:7px;"
+      >
+    </div>
+
+    <div>
+      <label for="instructions"><strong>Additional instructions (optional)</strong></label>
+      <textarea
+        id="instructions"
+        name="appointment[instructions]"
+        rows="3"
+        maxlength="500"
+        placeholder="Describe the work or any special instructions..."
+        style="display:block; width:100%; padding:12px; margin-top:7px;"
+      ></textarea>
+    </div>
+
+    <div style="background:#fff7ed; padding:15px; border-radius:10px; color:#9a3412;">
+      <strong>Note:</strong> Submitting this form sends a booking request.
+      Your appointment is not confirmed until the provider accepts it.
+    </div>
+
+    <button
+      type="submit"
+      class="primary-btn"
+      style="border:0; cursor:pointer; padding:14px;"
+    >
+      Submit Booking Request ↗
+    </button>
+  </form>
+</div>

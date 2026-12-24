@@ -72,6 +72,18 @@
         <span class="price-label">STARTING FROM</span>
         <div class="show-price">₹<%= Number(service.price).toLocaleString("en-IN") %></div>
         <p>Final cost may depend on the work required.</p>
+        <% if (currentUser && !isServiceOwner && service.available) { %>
+  <a
+    href="/appointments/new/<%= service._id %>"
+    class="primary-btn contact-btn"
+  >
+    Book Appointment <span aria-hidden="true">↗</span>
+  </a>
+<% } else if (!currentUser && service.available) { %>
+  <a href="/login" class="primary-btn contact-btn">
+    Login to Book <span aria-hidden="true">↗</span>
+  </a>
+<% } %>
         <% if (service.phone) { %>
           <a href="tel:<%= service.phone %>" class="primary-btn contact-btn">Contact provider <span aria-hidden="true">↗</span></a>
         <% } else { %>

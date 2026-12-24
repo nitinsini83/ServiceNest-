@@ -1,0 +1,1025 @@
+
+<% layout("/layouts/boilerplate") %>
+
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet"/>
+
+<style>
+    .map-page { padding: 25px 0; }
+    .map-header { margin-bottom: 20px; }
+    .map-header h2 { color: #0f172a; font-weight: 700; }
+    .map-header p { color: #64748b; }
+
+    .map-demo-note {
+        background: #eff6ff;
+        color: #1e40af;
+        padding: 12px 16px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
+
+    .map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin-bottom: 14px;
+        color: #475569;
+        font-size: 13px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .map-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .map-toolbar select,
+    .map-toolbar button {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+    }
+
+    .map-toolbar select {
+        background: white;
+        color: #334155;
+    }
+
+    .map-toolbar button {
+        background: #0f766e;
+        color: white;
+        border: none;
+        cursor: pointer;
+    }
+
+    .map-toolbar button:hover { background: #115e59; }
+    .map-toolbar .reset-btn { background: #334155; }
+
+    #mapStatus {
+        font-size: 13px;
+        color: #64748b;
+        margin-bottom: 10px;
+    }
+
+    #serviceMap {
+        width: 100%;
+        height: 600px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+    .provider-marker {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px #0004;
+        cursor: pointer;
+    }
+
+    .demo-marker { background: #f59e0b; }
+    .verified-marker { background: #0f766e; }
+
+    .provider-popup { min-width: 190px; }
+
+    .provider-popup h3 {
+        font-size: 16px;
+        margin: 0 0 8px;
+        color: #0f172a;
+    }
+
+    .provider-popup p {
+        margin: 5px 0;
+        color: #475569;
+        font-size: 13px;
+    }
+
+    .location-badge {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 7px;
+    }
+
+    .demo-badge {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .matched-badge {
+        background: #ccfbf1;
+        color: #115e59;
+    }
+
+    .provider-popup a {
+        display: inline-block;
+        margin-top: 10px;
+        background: #0f766e;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 7px;
+        text-decoration: none;
+    }
+
+    .customer-marker {
+        width: 18px;
+        height: 18px;
+        background: #2563eb;
+        border: 4px solid white;
+        border-radius: 50%;
+        box-shadow: 0 0 0 5px #2563eb44;
+    }
+
+    @media (max-width: 600px) {
+        #serviceMap { height: 480px; }
+        .map-toolbar > * { width: 100%; }
+    }
+
+
+.nearby-provider-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 16px;
+    margin-top: 12px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px #00000008;
+}
+
+.nearby-provider-card h4 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.nearby-provider-card p {
+    margin: 4px 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.nearby-distance {
+    color: #0f766e !important;
+    font-weight: 700;
+}
+
+.nearby-view-link {
+    background: #0f766e;
+    color: white;
+    padding: 9px 12px;
+    border-radius: 7px;
+    text-decoration: none;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.nearby-view-link:hover {
+    background: #115e59;
+    color: white;
+}
+
+.nearby-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.nearby-route-btn,
+.popup-route-btn {
+    background: #1e40af;
+    color: white;
+    border: 0;
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.nearby-route-btn:hover,
+.popup-route-btn:hover {
+    background: #1e3a8a;
+}
+
+@media (max-width: 600px) {
+    .nearby-provider-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+</style>
+
+<div class="container map-page">
+
+    <div class="map-header">
+        <h2>Explore Services on Map</h2>
+        <p>Find service providers around your city.</p>
+    </div>
+
+    <div class="map-demo-note">
+        <strong>College Demo:</strong>
+        Some provider locations are fictional sample locations
+        created for demonstration. They are not real business addresses.
+    </div>
+
+    <div class="map-legend">
+        <div class="legend-item">
+            <span class="legend-dot" style="background:#f59e0b"></span>
+            Demo Location
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-dot" style="background:#0f766e"></span>
+            Address-matched
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-dot" style="background:#2563eb"></span>
+            Your Location
+        </div>
+
+        <div class="legend-item">
+            <span style="display:inline-block;width:22px;height:4px;background:#1e40af;border-radius:4px"></span>
+            Driving Route
+        </div>
+    </div>
+
+    <div class="map-toolbar">
+
+        <select id="categoryFilter">
+            <option value="all">All Categories</option>
+            <option value="Plumber">Plumber</option>
+            <option value="Electrician">Electrician</option>
+            <option value="Carpenter">Carpenter</option>
+            <option value="Painter">Painter</option>
+            <option value="AC Repair">AC Repair</option>
+            <option value="House Cleaning">House Cleaning</option>
+            <option value="Appliance Repair">Appliance Repair</option>
+            <option value="Pest Control">Pest Control</option>
+            <option value="Gardener">Gardener</option>
+            <option value="Home Tutor">Home Tutor</option>
+            <option value="Laundry">Laundry</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <select id="availabilityFilter">
+            <option value="all">All Providers</option>
+            <option value="available">Available Only</option>
+        </select>
+
+        <button type="button" id="myLocationBtn">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            My Location
+        </button>
+
+        <button type="button" id="nearbyServicesBtn">
+    <i class="fa-solid fa-location-dot"></i>
+    Nearby Services
+</button>
+
+        <button type="button" class="reset-btn" id="resetMapBtn">
+            Reset Map
+        </button>
+
+    </div>
+
+    <div id="mapStatus" aria-live="polite">
+        Loading provider locations...
+    </div>
+
+    <div
+        id="serviceMap"
+        data-mapbox-token="<%= mapboxToken || '' %>"
+        data-services='<%- JSON.stringify(
+            services.map(service => ({
+                id: service._id.toString(),
+                name: service.name,
+                title: service.title,
+                category: service.category,
+                price: service.price,
+                city: service.city,
+                address: service.address || "",
+                latitude: service.latitude,
+                longitude: service.longitude,
+                available: service.available,
+                locationType: service.locationType || "address-matched"
+            }))
+        ).replace(/'/g, "&#39;") %>'
+    ></div>
+
+
+<div id="nearbyProvidersPanel" style="display:none; margin-top:25px;">
+
+    <h3 style="color:#0f172a; font-weight:700;">
+        <i class="fa-solid fa-location-dot"></i>
+        Top 5 Nearby Providers
+    </h3>
+
+    <p style="color:#64748b; font-size:14px;">
+        Providers sorted by distance from your current location.
+    </p>
+
+    <div id="nearbyProvidersList"></div>
+
+</div>
+
+
+</div>
+
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+
+<script>
+(function () {
+
+    const mapElement = document.getElementById("serviceMap");
+    const mapboxToken = mapElement.dataset.mapboxToken;
+
+    let services = [];
+
+    try {
+        services = JSON.parse(mapElement.dataset.services || "[]");
+    } catch (error) {
+        console.error("Service data error:", error);
+        mapElement.textContent = "Unable to load services.";
+        return;
+    }
+
+    if (!mapboxToken || !mapboxToken.startsWith("pk.")) {
+        mapElement.textContent = "Mapbox public token is missing or invalid.";
+        return;
+    }
+
+    if (typeof mapboxgl === "undefined") {
+        mapElement.textContent = "Mapbox failed to load.";
+        return;
+    }
+
+    mapboxgl.accessToken = mapboxToken;
+
+    const center = [77.0266, 28.4595];
+
+    const map = new mapboxgl.Map({
+        container: "serviceMap",
+        style: "mapbox://styles/mapbox/streets-v12",
+        center: center,
+        zoom: 11
+    });
+
+    map.addControl(new mapboxgl.NavigationControl(), "top-right");
+
+    const markers = [];
+    let customerMarker = null;
+    let customerCoordinates = null;
+    let nearbyServicesData = null;
+
+    const categoryFilter = document.getElementById("categoryFilter");
+    const availabilityFilter = document.getElementById("availabilityFilter");
+    const mapStatus = document.getElementById("mapStatus");
+
+    const locatedServices = services.filter(service => {
+
+        const latitude = Number(service.latitude);
+        const longitude = Number(service.longitude);
+
+        return (
+            service.latitude !== null &&
+            service.longitude !== null &&
+            service.latitude !== undefined &&
+            service.longitude !== undefined &&
+            Number.isFinite(latitude) &&
+            Number.isFinite(longitude) &&
+            latitude >= -90 &&
+            latitude <= 90 &&
+            longitude >= -180 &&
+            longitude <= 180
+        );
+    });
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+    const earthRadius = 6371;
+
+    const toRadians = degrees => degrees * Math.PI / 180;
+
+    const dLat = toRadians(lat2 - lat1);
+    const dLon = toRadians(lon2 - lon1);
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRadians(lat1)) *
+        Math.cos(toRadians(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return earthRadius * c;
+}
+
+    // Explain browser GPS errors so the cause is visible on the page.
+    function getLocationErrorMessage(error) {
+        if (!error) return "Unknown location error.";
+        if (error.code === 1) {
+            return "Location permission denied. Allow Location for this site in Chrome Site Settings, and allow Chrome in macOS Privacy & Security > Location Services.";
+        }
+        if (error.code === 2) {
+            return "Your device could not determine your location. Check Wi-Fi/location services and try again.";
+        }
+        if (error.code === 3) {
+            return "Location request timed out. Try again with a better internet/GPS connection.";
+        }
+        return error.message || "Unknown location error.";
+    }
+
+    // Refresh the Top 5 list whenever filters change.
+    // Uses the last GPS location without requesting location again.
+    function renderNearbyPanel() {
+
+        if (!nearbyServicesData) return;
+
+        const nearbyPanel = document.getElementById("nearbyProvidersPanel");
+        const nearbyList = document.getElementById("nearbyProvidersList");
+
+        nearbyPanel.style.display = "block";
+        nearbyList.replaceChildren();
+
+        const selectedCategory = categoryFilter.value;
+        const selectedAvailability = availabilityFilter.value;
+
+        const filteredNearby = nearbyServicesData.filter(service => {
+            const categoryMatch =
+                selectedCategory === "all" ||
+                service.category === selectedCategory;
+
+            const availabilityMatch =
+                selectedAvailability === "all" ||
+                service.available === true;
+
+            return categoryMatch && availabilityMatch;
+        });
+
+        const topFive = filteredNearby.slice(0, 5);
+
+        if (topFive.length === 0) {
+            const message = document.createElement("p");
+            message.textContent = "No nearby providers found for these filters.";
+            nearbyList.appendChild(message);
+        } else {
+            topFive.forEach((service, index) => {
+                const card = document.createElement("div");
+                card.className = "nearby-provider-card";
+
+                const details = document.createElement("div");
+
+                const heading = document.createElement("h4");
+                heading.textContent = (index + 1) + ". " +
+                    (service.name || "Service Provider");
+
+                const category = document.createElement("p");
+                category.textContent = service.category || "Other";
+
+                const distance = document.createElement("p");
+                distance.className = "nearby-distance";
+                distance.textContent = service.distance.toFixed(2) + " km away";
+
+                const availability = document.createElement("p");
+                availability.textContent = service.available
+                    ? "Available"
+                    : "Currently unavailable";
+
+                details.append(heading, category, distance, availability);
+
+                const actions = document.createElement("div");
+                actions.className = "nearby-actions";
+
+                const link = document.createElement("a");
+                link.className = "nearby-view-link";
+                link.href = "/services/" + encodeURIComponent(service.id);
+                link.textContent = "View Details";
+
+                const routeButton = document.createElement("button");
+                routeButton.type = "button";
+                routeButton.className = "nearby-route-btn";
+                routeButton.textContent = "Show Route";
+                routeButton.addEventListener("click", function () {
+                    showRouteToProvider(service);
+                });
+
+                actions.append(link, routeButton);
+                card.append(details, actions);
+                nearbyList.appendChild(card);
+            });
+        }
+
+        mapStatus.textContent =
+            "Nearby providers sorted by distance. " +
+            (filteredNearby.length
+                ? "Closest provider: " + filteredNearby[0].name + " (" +
+                  filteredNearby[0].distance.toFixed(2) + " km)"
+                : "No matching providers found.");
+    }
+
+    // Draw a driving route from the customer's GPS position to a provider.
+    async function showRouteToProvider(service) {
+        if (!service || !Number.isFinite(Number(service.longitude)) ||
+            !Number.isFinite(Number(service.latitude))) {
+            mapStatus.textContent = "This provider does not have valid map coordinates.";
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            mapStatus.textContent = "Your browser does not support location services.";
+            return;
+        }
+
+        async function requestRoute(origin) {
+            customerCoordinates = {
+                latitude: origin[1],
+                longitude: origin[0]
+            };
+
+            const destination = [
+                Number(service.longitude),
+                Number(service.latitude)
+            ];
+
+            mapStatus.textContent = "Getting driving route to " +
+                (service.name || "the provider") + "...";
+
+            try {
+                const coordinates = origin.join(",") + ";" + destination.join(",");
+                const url =
+                    "https://api.mapbox.com/directions/v5/mapbox/driving/" +
+                    coordinates +
+                    "?geometries=geojson&overview=full&steps=false&access_token=" +
+                    encodeURIComponent(mapboxToken);
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (!response.ok || data.code !== "Ok" ||
+                    !data.routes || !data.routes.length) {
+                    throw new Error(data.message || data.code || "Route not found");
+                }
+
+                const route = data.routes[0];
+
+                if (map.getSource("provider-route")) {
+                    map.getSource("provider-route").setData({
+                        type: "Feature",
+                        properties: {},
+                        geometry: route.geometry
+                    });
+                } else {
+                    map.addSource("provider-route", {
+                        type: "geojson",
+                        data: {
+                            type: "Feature",
+                            properties: {},
+                            geometry: route.geometry
+                        }
+                    });
+
+                    map.addLayer({
+                        id: "provider-route-line",
+                        type: "line",
+                        source: "provider-route",
+                        layout: {
+                            "line-join": "round",
+                            "line-cap": "round"
+                        },
+                        paint: {
+                            "line-color": "#1e40af",
+                            "line-width": 6,
+                            "line-opacity": 0.9
+                        }
+                    });
+                }
+
+                if (customerMarker) customerMarker.remove();
+
+                const userElement = document.createElement("div");
+                userElement.className = "customer-marker";
+                customerMarker = new mapboxgl.Marker(userElement)
+                    .setLngLat(origin)
+                    .setPopup(new mapboxgl.Popup({ offset: 20 }).setText("Your current location"))
+                    .addTo(map);
+
+                const bounds = new mapboxgl.LngLatBounds();
+                route.geometry.coordinates.forEach(point => bounds.extend(point));
+
+                map.fitBounds(bounds, {
+                    padding: 80,
+                    maxZoom: 15,
+                    duration: 1000
+                });
+
+                const distanceKm = (route.distance / 1000).toFixed(2);
+                const durationMinutes = Math.round(route.duration / 60);
+
+                mapStatus.textContent =
+                    "Driving route to " + (service.name || "provider") +
+                    ": " + distanceKm + " km, approximately " +
+                    durationMinutes + " minutes.";
+            } catch (error) {
+                console.error("Mapbox Directions error:", error);
+                mapStatus.textContent =
+                    "Could not load the route. Check your Mapbox token's Directions access and try again.";
+            }
+        }
+
+        if (customerCoordinates) {
+            requestRoute([
+                customerCoordinates.longitude,
+                customerCoordinates.latitude
+            ]);
+            return;
+        }
+
+        mapStatus.textContent = "Getting your location for the route...";
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                requestRoute([
+                    position.coords.longitude,
+                    position.coords.latitude
+                ]);
+            },
+            function () {
+                mapStatus.textContent =
+                    "Location permission is required to show a route.";
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000
+            }
+        );
+    }
+
+    function renderMarkers() {
+
+        markers.forEach(marker => marker.remove());
+        markers.length = 0;
+
+        const selectedCategory = categoryFilter.value;
+        const selectedAvailability = availabilityFilter.value;
+
+        const filteredServices = locatedServices.filter(service => {
+
+            const categoryMatch =
+                selectedCategory === "all" ||
+                service.category === selectedCategory;
+
+            const availabilityMatch =
+                selectedAvailability === "all" ||
+                service.available === true;
+
+            return categoryMatch && availabilityMatch;
+        });
+
+        filteredServices.forEach(service => {
+
+            const coordinates = [
+                Number(service.longitude),
+                Number(service.latitude)
+            ];
+
+            const isDemo = service.locationType === "demo";
+
+            const markerElement = document.createElement("div");
+
+            markerElement.className = isDemo
+                ? "provider-marker demo-marker"
+                : "provider-marker verified-marker";
+
+            const popupContent = document.createElement("div");
+            popupContent.className = "provider-popup";
+
+            const badge = document.createElement("span");
+
+            badge.className = isDemo
+                ? "location-badge demo-badge"
+                : "location-badge matched-badge";
+
+            badge.textContent = isDemo
+                ? "DEMO LOCATION"
+                : "ADDRESS-MATCHED";
+
+            const heading = document.createElement("h3");
+            heading.textContent = service.name || "Service Provider";
+
+            const title = document.createElement("p");
+            title.textContent = service.title || "Service";
+
+            const category = document.createElement("p");
+            category.textContent = "Category: " + (service.category || "Other");
+
+            const price = document.createElement("p");
+            price.textContent = "Starting at: ₹" + service.price;
+
+            const availability = document.createElement("p");
+            availability.textContent = service.available
+                ? "Available"
+                : "Currently unavailable";
+
+            const address = document.createElement("p");
+            address.textContent =
+                "Location: " +
+                (service.address || service.city || "Not provided");
+
+            const locationNote = document.createElement("p");
+
+            locationNote.textContent = isDemo
+                ? "Fictional location created for college demonstration. Not a real address."
+                : "Mapbox address match. Business location has not been independently verified.";
+
+            const link = document.createElement("a");
+            link.href = "/services/" + encodeURIComponent(service.id);
+            link.textContent = "View Details";
+
+            const routeButton = document.createElement("button");
+            routeButton.type = "button";
+            routeButton.className = "popup-route-btn";
+            routeButton.textContent = "Show Driving Route";
+            routeButton.style.marginLeft = "6px";
+            routeButton.addEventListener("click", function () {
+                showRouteToProvider(service);
+            });
+
+            popupContent.append(
+                badge,
+                heading,
+                title,
+                category,
+                price,
+                availability,
+                address,
+                locationNote,
+                link,
+                routeButton
+            );
+
+            const marker = new mapboxgl.Marker(markerElement)
+                .setLngLat(coordinates)
+                .setPopup(
+                    new mapboxgl.Popup({ offset: 25 })
+                        .setDOMContent(popupContent)
+                )
+                .addTo(map);
+
+            markers.push(marker);
+        });
+
+        const demoCount = filteredServices.filter(
+            service => service.locationType === "demo"
+        ).length;
+
+        const matchedCount = filteredServices.length - demoCount;
+
+        mapStatus.textContent =
+            "Showing " + filteredServices.length +
+            " providers (" + demoCount + " demo, " +
+            matchedCount + " address-matched). " +
+            (services.length - locatedServices.length) +
+            " providers without coordinates.";
+    }
+
+    function fitAllProviders() {
+
+        if (locatedServices.length === 0) {
+            map.flyTo({ center: center, zoom: 11 });
+            return;
+        }
+
+        const bounds = new mapboxgl.LngLatBounds();
+
+        locatedServices.forEach(service => {
+            bounds.extend([
+                Number(service.longitude),
+                Number(service.latitude)
+            ]);
+        });
+
+        map.fitBounds(bounds, {
+            padding: 80,
+            maxZoom: 13,
+            duration: 1000
+        });
+    }
+
+    map.on("load", function () {
+        renderMarkers();
+        fitAllProviders();
+    });
+
+    categoryFilter.addEventListener("change", function () {
+        renderMarkers();
+        renderNearbyPanel();
+    });
+
+    availabilityFilter.addEventListener("change", function () {
+        renderMarkers();
+        renderNearbyPanel();
+    });
+
+    document.getElementById("resetMapBtn")
+        .addEventListener("click", function () {
+
+            categoryFilter.value = "all";
+            availabilityFilter.value = "all";
+
+            if (customerMarker) {
+                customerMarker.remove();
+                customerMarker = null;
+            }
+
+            renderMarkers();
+            renderNearbyPanel();
+            fitAllProviders();
+        });
+
+    document.getElementById("myLocationBtn")
+        .addEventListener("click", function () {
+
+            if (!navigator.geolocation) {
+                mapStatus.textContent =
+                    "Your browser does not support location services.";
+                return;
+            }
+
+            mapStatus.textContent = "Getting your current location...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                function (position) {
+
+                    const userCoordinates = [
+                        position.coords.longitude,
+                        position.coords.latitude
+                    ];
+
+                    customerCoordinates = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude
+                    };
+
+                    if (customerMarker) {
+                        customerMarker.remove();
+                    }
+
+                    const userElement = document.createElement("div");
+                    userElement.className = "customer-marker";
+
+                    customerMarker = new mapboxgl.Marker(userElement)
+                        .setLngLat(userCoordinates)
+                        .setPopup(
+                            new mapboxgl.Popup({ offset: 20 })
+                                .setText("Your current location")
+                        )
+                        .addTo(map);
+
+                    map.flyTo({
+                        center: userCoordinates,
+                        zoom: 13,
+                        essential: true
+                    });
+
+                    mapStatus.textContent =
+                        "Your current location is displayed.";
+                },
+
+                function (error) {
+                    console.error("My Location error:", error);
+                    mapStatus.textContent = getLocationErrorMessage(error);
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000
+                }
+            );
+        });
+document.getElementById("nearbyServicesBtn")
+    .addEventListener("click", function () {
+
+        if (!navigator.geolocation) {
+            mapStatus.textContent =
+                "Your browser does not support location services.";
+            return;
+        }
+
+        mapStatus.textContent = "Finding nearby providers...";
+
+        navigator.geolocation.getCurrentPosition(
+
+            function (position) {
+
+                customerCoordinates = {
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude
+                };
+
+                const nearbyServices = locatedServices.map(service => {
+
+                    const distance = calculateDistance(
+                        customerCoordinates.latitude,
+                        customerCoordinates.longitude,
+                        Number(service.latitude),
+                        Number(service.longitude)
+                    );
+
+                    return {
+                        ...service,
+                        distance: distance
+                    };
+
+                }).sort((a, b) => a.distance - b.distance);
+
+                const selectedCategory = categoryFilter.value;
+                const selectedAvailability = availabilityFilter.value;
+
+                const filteredNearby = nearbyServices.filter(service => {
+
+                    const categoryMatch =
+                        selectedCategory === "all" ||
+                        service.category === selectedCategory;
+
+                    const availabilityMatch =
+                        selectedAvailability === "all" ||
+                        service.available === true;
+
+                    return categoryMatch && availabilityMatch;
+                });
+
+
+
+nearbyServicesData = nearbyServices;
+                renderNearbyPanel();
+
+                renderMarkers();
+
+                const bounds = new mapboxgl.LngLatBounds();
+
+                bounds.extend([
+                    customerCoordinates.longitude,
+                    customerCoordinates.latitude
+                ]);
+
+                filteredNearby.forEach(service => {
+                    bounds.extend([
+                        Number(service.longitude),
+                        Number(service.latitude)
+                    ]);
+                });
+
+                map.fitBounds(bounds, {
+                    padding: 80,
+                    maxZoom: 13,
+                    duration: 1000
+                });
+
+                mapStatus.textContent =
+                    "Nearby providers sorted by distance. Closest provider: " +
+                    (filteredNearby.length
+                        ? filteredNearby[0].name + " (" +
+                          filteredNearby[0].distance.toFixed(2) + " km)"
+                        : "No matching providers found.");
+
+            },
+
+            function (error) {
+                console.error("Nearby Services location error:", error);
+                mapStatus.textContent = getLocationErrorMessage(error);
+            },
+
+            {
+                enableHighAccuracy: true,
+                timeout: 10000
+            }
+        );
+    });
+})();
+</script>

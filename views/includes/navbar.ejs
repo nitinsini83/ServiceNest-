@@ -1,3 +1,4 @@
+
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/services" class="navbar-brand" aria-label="ServiceNest home">
@@ -15,15 +16,25 @@
     <div class="nav-content" id="site-navigation">
       <div class="navbar-links">
         <a href="/services" class="nav-link">Explore Services</a>
+
         <% if (currentUser) { %>
-          <a href="/services/my-services" class="nav-link">My Services</a>
+          <a href="/appointments/my-bookings" class="nav-link">My Bookings</a>
+
+          <% if (isProvider) { %>
+            <a href="/services/my-services" class="nav-link">My Services</a>
+            <a href="/appointments/provider" class="nav-link">Appointment Requests</a>
+          <% } %>
         <% } %>
       </div>
 
       <div class="navbar-actions">
-        <a href="/services/new" class="nav-provider-btn">Become a Provider <span aria-hidden="true">↗</span></a>
+        <a href="/services/new" class="nav-provider-btn">
+          Become a Provider <span aria-hidden="true">↗</span>
+        </a>
+
         <% if (currentUser) { %>
           <span class="nav-user">Hi, <%= currentUser.username %></span>
+
           <form action="/logout" method="POST" class="nav-auth-form">
             <button type="submit" class="nav-login-btn">Logout</button>
           </form>

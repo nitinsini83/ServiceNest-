@@ -3477,3 +3477,24 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.nearby-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 13px 20px;
+  background: #0f766e;
+  color: #fff;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 650;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.nearby-home-btn:hover {
+  background: #115e59;
+  color: #fff;
+  transform: translateY(-2px);
+}

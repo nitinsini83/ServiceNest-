@@ -42,7 +42,6 @@
 
       <div class="form-group">
         <label for="name">Provider Name *</label>
-
         <input
           id="name"
           type="text"
@@ -53,7 +52,6 @@
           maxlength="50"
           autocomplete="name"
         >
-
         <small class="validation-message">
           Enter a name between 2 and 50 characters.
         </small>
@@ -61,7 +59,6 @@
 
       <div class="form-group">
         <label for="category">Service Category *</label>
-
         <select id="category" name="service[category]" required>
           <option value="">Choose a category</option>
           <option value="Plumber">Plumber</option>
@@ -77,7 +74,6 @@
           <option value="Laundry">Laundry</option>
           <option value="Other">Other</option>
         </select>
-
         <small class="validation-message">
           Please select a service category.
         </small>
@@ -85,7 +81,6 @@
 
       <div class="form-group full-width">
         <label for="title">Service Title *</label>
-
         <input
           id="title"
           type="text"
@@ -95,7 +90,6 @@
           minlength="5"
           maxlength="100"
         >
-
         <small class="validation-message">
           Enter a title between 5 and 100 characters.
         </small>
@@ -103,7 +97,6 @@
 
       <div class="form-group full-width">
         <label for="description">Description</label>
-
         <textarea
           id="description"
           name="service[description]"
@@ -111,7 +104,6 @@
           maxlength="1000"
           placeholder="Describe your services and what makes them special..."
         ></textarea>
-
         <small class="validation-message">
           Description must not exceed 1000 characters.
         </small>
@@ -122,7 +114,6 @@
     <!-- SECTION 2 -->
     <div class="form-section-title second-section">
       <span class="form-step">02</span>
-
       <div>
         <h2>Pricing & Contact</h2>
         <p>Help customers understand your service.</p>
@@ -133,7 +124,6 @@
 
       <div class="form-group">
         <label for="price">Starting Price (₹) *</label>
-
         <input
           id="price"
           type="number"
@@ -144,7 +134,6 @@
           placeholder="e.g. 499"
           required
         >
-
         <small class="validation-message">
           Enter a price between ₹1 and ₹10,00,000.
         </small>
@@ -152,7 +141,6 @@
 
       <div class="form-group">
         <label for="city">City</label>
-
         <input
           id="city"
           type="text"
@@ -165,7 +153,6 @@
 
       <div class="form-group">
         <label for="phone">Phone Number</label>
-
         <input
           id="phone"
           type="tel"
@@ -177,7 +164,6 @@
           title="Enter a 10-digit phone number"
           autocomplete="tel-national"
         >
-
         <small class="validation-message">
           Enter exactly 10 digits, or leave this field blank.
         </small>
@@ -185,7 +171,6 @@
 
       <div class="form-group">
         <label for="experience">Experience (years)</label>
-
         <input
           id="experience"
           type="number"
@@ -195,7 +180,6 @@
           step="1"
           placeholder="e.g. 3"
         >
-
         <small class="validation-message">
           Experience must be between 0 and 100 years.
         </small>
@@ -211,10 +195,37 @@
 
     </div>
 
-    <!-- SECTION 3: SERVICE IMAGES -->
+    <!-- SECTION 3: LOCATION -->
     <div class="form-section-title second-section">
       <span class="form-step">03</span>
+      <div>
+        <h2>Service Location</h2>
+        <p>Tell customers where your service is available.</p>
+      </div>
+    </div>
 
+    <div class="form-grid">
+
+      <div class="form-group full-width">
+        <label for="address">Complete Address</label>
+        <input
+          id="address"
+          type="text"
+          name="service[address]"
+          placeholder="e.g. Sector 14, near HUDA Market"
+          maxlength="300"
+          autocomplete="street-address"
+        >
+        <small>
+          Enter your service area or approximate business location.
+        </small>
+      </div>
+
+    </div>
+
+    <!-- SECTION 4: SERVICE IMAGES -->
+    <div class="form-section-title second-section">
+      <span class="form-step">04</span>
       <div>
         <h2>Service Photos</h2>
         <p>Show customers examples of your work.</p>
@@ -240,6 +251,7 @@
         Upload up to 5 images, maximum 10 MB each.
         Supported formats: JPG, JPEG, PNG and WEBP.
       </small>
+
       <p class="upload-error" data-upload-error role="alert" hidden></p>
       <div class="image-preview-grid" data-image-preview aria-live="polite"></div>
 
@@ -264,4 +276,3 @@
 
   </form>
 </div>
-

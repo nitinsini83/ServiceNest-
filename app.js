@@ -1,4 +1,4 @@
-
+require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const path = require("path");
@@ -13,8 +13,10 @@ const LocalStrategy = require("passport-local");
 const serviceRouter = require("./routes/service");
 const reviewRouter = require("./routes/reviews");
 const authRouter = require("./routes/auth");
+const appointmentRouter = require("./routes/appointment");
 
 const User = require("./models/user");
+const Service = require("./models/service");
 const ExpressError = require("./utils/expressError");
 const handleMongooseError = require("./utils/mongooseError");
 
@@ -60,13 +62,30 @@ passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
 // Global template variables
-app.use((req, res, next) => {
-  res.locals.currentUser = req.user;
-  res.locals.success = req.flash("success");
-  res.locals.error = req.flash("error");
-  res.locals.warning = req.flash("warning");
-  res.locals.info = req.flash("info");
-  next();
+app.use(async (req, res, next) => {
+  try {
+    res.locals.currentUser = req.user;
+
+    // Check whether the logged-in user has created a service
+    res.locals.isProvider = false;
+
+    if (req.user) {
+      const providerService = await Service.findOne({
+        owner: req.user._id
+      }).select("_id").lean();
+
+      res.locals.isProvider = Boolean(providerService);
+    }
+
+    res.locals.success = req.flash("success");
+    res.locals.error = req.flash("error");
+    res.locals.warning = req.flash("warning");
+    res.locals.info = req.flash("info");
+
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Home route
@@ -77,6 +96,7 @@ app.get("/", (req, res) => {
 // Routers
 app.use("/services", serviceRouter);
 app.use("/services", reviewRouter);
+app.use("/appointments", appointmentRouter);
 app.use("/", authRouter);
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
